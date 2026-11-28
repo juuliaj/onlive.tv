@@ -14,6 +14,18 @@ export const routes: Routes = [
       import('./pages/catalog/catalog.component').then((m) => m.CatalogComponent),
   },
   {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
+  },
+  {
+    path: 'watchlist',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/watchlist/watchlist.component').then((m) => m.WatchlistComponent),
+  },
+  {
     path: 'admin',
     canActivate: [adminGuard],
     loadComponent: () =>

@@ -88,6 +88,6 @@ No Node.js installed? See `frontend/README.md` for creating the Angular app thro
 
 ## Declaration of AI Use
 
-Google Gemini was used to assist in generating and troubleshooting boilerplate code for the Angular frontend (login/registration and video catalog components, routing, and auth services) and FastAPI backend endpoints (Argon2id/JWT authentication and catalog routers). All architectural decisions, integration, and final implementations were reviewed and adapted by the team.
+Google Gemini and Co-Pilot was used to assist in generating and troubleshooting boilerplate code for the Angular frontend (login/registration and video catalog components, routing, and auth services) and FastAPI backend endpoints (Argon2id/JWT authentication and catalog routers). All architectural decisions, integration, and final implementations were reviewed and adapted by the team.
 
 Google Gemini was also used to review PostgreSQL schemas, partitioning, and replication setups, diagnose FastAPI integration details, and draft FastAPI endpoints for user profile (`users`), watchlist, and playback progress (`activity_db` and `content`). All database schemas, seed scripts, and endpoint behavior were reviewed and verified locally against the running services.

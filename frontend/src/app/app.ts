@@ -26,6 +26,20 @@ import { AuthService } from './services/auth.service';
             >
               Video Catalog
             </a>
+            <a
+              routerLink="/watchlist"
+              routerLinkActive="bg-slate-800 border-blue-600 text-white"
+              class="w-full flex items-center px-6 py-3 text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition-colors border-l-4 border-transparent"
+            >
+              My Watchlist
+            </a>
+            <a
+              routerLink="/profile"
+              routerLinkActive="bg-slate-800 border-blue-600 text-white"
+              class="w-full flex items-center px-6 py-3 text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition-colors border-l-4 border-transparent"
+            >
+              Profile
+            </a>
             @if (authService.currentUser()?.role === 'uploader' || authService.currentUser()?.role === 'admin') {
               <button
                type="button"

@@ -75,6 +75,12 @@ export class AuthService {
     this._currentUser.set(null);
   }
 
+  updateSession(user: User, token: string): void {
+    const rememberMe = localStorage.getItem(TOKEN_KEY) !== null;
+    this.storeToken(token, rememberMe);
+    this._currentUser.set(user);
+  }
+
   /**
    * Retrieves the active JWT from localStorage or sessionStorage.
    * @returns The raw JWT string, or null if not present.

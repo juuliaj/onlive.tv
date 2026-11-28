@@ -1,14 +1,13 @@
 """User profile endpoints backed by PostgreSQL db-users."""
 
 from typing import Any
-from uuid import UUID
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from db import get_users_db
-from security import get_current_user_claims
+from security import create_access_token, get_current_user_claims
 
 router = APIRouter(prefix="/users", tags=["Profile"])
 
@@ -22,6 +21,10 @@ class ProfileResponse(BaseModel):
 
 class ProfileUpdateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
+
+
+class ProfileUpdateResponse(ProfileResponse):
+    accessToken: str
 
 
 @router.get("/me", response_model=ProfileResponse)
@@ -56,12 +59,12 @@ def get_my_profile(
     )
 
 
-@router.patch("/me", response_model=ProfileResponse)
+@router.patch("/me", response_model=ProfileUpdateResponse)
 def update_my_profile(
     payload: ProfileUpdateRequest,
     claims: dict[str, Any] = Depends(get_current_user_claims),
     conn: psycopg.Connection = Depends(get_users_db),
-) -> ProfileResponse:
+) -> ProfileUpdateResponse:
     """Updates the authenticated user's display name in db-users."""
     user_id = claims.get("sub")
     clean_name = payload.name.strip()
@@ -97,9 +100,18 @@ def update_my_profile(
             detail="User not found.",
         )
 
-    return ProfileResponse(
+    profile = ProfileResponse(
         userId=str(row["user_id"]),
         name=row["name"],
         email=row["email"],
         role=row["role"],
+    )
+    return ProfileUpdateResponse(
+        **profile.model_dump(),
+        accessToken=create_access_token(
+            user_id=profile.userId,
+            email=profile.email,
+            name=profile.name,
+            role=profile.role,
+        ),
     )

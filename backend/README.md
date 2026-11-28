@@ -11,3 +11,10 @@ hosts inside Compose: `db-users`, `db-content`, and `db-activity` (port 5432).
 three databases. It requires a bearer token for an administrator account. A database
 failure is logged and returned as an unavailable service while the other database metrics
 remain available.
+
+Authenticated profile endpoints are `GET /users/me` and `PATCH /users/me` (display name).
+The patch response includes a refreshed access token so the updated name remains reflected
+in the active session. Watchlist endpoints are `GET /activity/watchlist`,
+`POST /activity/watchlist/items`, and `DELETE /activity/watchlist/items/{content_id}`.
+Watchlists are scoped to the authenticated user; item metadata is read from the content
+database.

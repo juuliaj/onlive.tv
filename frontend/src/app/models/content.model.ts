@@ -6,7 +6,7 @@ export interface ContentItem {
   title: string;
   description: string;
   type: string;            // e.g., 'Action', 'Documentary', 'Sci-Fi', 'Thriller', 'Education'
-  releaseDate: string;     // ISO date string (YYYY-MM-DD)
+  releaseDate: string | null; // ISO date string (YYYY-MM-DD)
   status: ContentStatus;
   storageUrl: string;      // Object storage / MinIO URL
   format: string;          // e.g., 'MP4', 'WebM'

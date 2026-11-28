@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { ContentItem } from '../../models/content.model';
 import { AuthService } from '../../services/auth.service';
 import { ContentService } from '../../services/content.service';
+import { WatchlistService } from '../../services/watchlist.service';
 
 @Component({
   selector: 'app-catalog',
@@ -99,12 +100,23 @@ import { ContentService } from '../../services/content.service';
                     {{ video.title }}
                   </h4>
                   <p class="text-xs text-slate-400 mt-1">
-                    {{ video.type }} • {{ video.releaseDate.slice(0, 4) }}
+                    {{ video.type }} • {{ video.releaseDate?.slice(0, 4) ?? 'Release date unavailable' }}
                   </p>
+                  <button
+                    type="button"
+                    (click)="$event.stopPropagation(); addToWatchlist(video)"
+                    [disabled]="addingContentIds().includes(video.contentId)"
+                    class="mt-4 w-full rounded-lg border border-slate-600 px-3 py-2 text-sm text-slate-200 hover:border-blue-500 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {{ addingContentIds().includes(video.contentId) ? 'Saving…' : 'Add to watchlist' }}
+                  </button>
                 </div>
               </div>
             }
           </div>
+        }
+        @if (watchlistMessage()) {
+          <p role="status" class="mt-5 text-sm text-blue-300">{{ watchlistMessage() }}</p>
         }
       </div>
     </div>
@@ -113,6 +125,7 @@ import { ContentService } from '../../services/content.service';
 export class CatalogComponent implements OnInit {
   private readonly contentService = inject(ContentService);
   private readonly authService = inject(AuthService);
+  private readonly watchlistService = inject(WatchlistService);
   private readonly router = inject(Router);
 
   readonly currentUser = this.authService.currentUser;
@@ -120,6 +133,8 @@ export class CatalogComponent implements OnInit {
   readonly searchTerm = signal('');
   readonly selectedType = signal('All');
   readonly isLoading = signal(true);
+  readonly addingContentIds = signal<string[]>([]);
+  readonly watchlistMessage = signal<string | null>(null);
   readonly availableTypes = this.contentService.getAvailableTypes();
 
   /** Derives 1-2 character initials from the authenticated user's name. */
@@ -165,6 +180,31 @@ export class CatalogComponent implements OnInit {
   onTypeSelect(type: string): void {
     this.selectedType.set(type);
     this.loadCatalog();
+  }
+
+  addToWatchlist(video: ContentItem): void {
+    if (this.addingContentIds().includes(video.contentId)) return;
+
+    this.addingContentIds.update((ids) => [...ids, video.contentId]);
+    this.watchlistMessage.set(null);
+    this.watchlistService.addItem(video.contentId).subscribe({
+      next: (result) => {
+        this.watchlistMessage.set(
+          result.added
+            ? `"${video.title}" added to your watchlist.`
+            : `"${video.title}" is already in your watchlist.`
+        );
+        this.finishAdding(video.contentId);
+      },
+      error: (error: Error) => {
+        this.watchlistMessage.set(error.message || 'Unable to add this video to your watchlist.');
+        this.finishAdding(video.contentId);
+      },
+    });
+  }
+
+  private finishAdding(contentId: string): void {
+    this.addingContentIds.update((ids) => ids.filter((id) => id !== contentId));
   }
 
   /**
