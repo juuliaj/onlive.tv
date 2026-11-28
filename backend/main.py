@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import admin, auth, content
+from routers import admin, auth, content, profile, activity
 
 app = FastAPI(
     title="Onlive API",
@@ -20,6 +20,8 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(content.router)
 app.include_router(admin.router)
+app.include_router(profile.router)
+app.include_router(activity.router)
 
 
 @app.get("/health", tags=["Health"])
