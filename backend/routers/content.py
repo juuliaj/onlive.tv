@@ -13,7 +13,7 @@ router = APIRouter(prefix="/content", tags=["Content"])
 @router.get("", response_model=list[ContentItem])
 def list_content(
     response: Response,
-    search: str | None = Query(default=None, description="Free-text search over title, description, and type"),
+    search: str | None = Query(default=None, description="Free-text search over title, description, type, and genre"),
     type_filter: str | None = Query(default=None, alias="type", description="Exact content type filter"),
     _claims: dict = Depends(get_current_user_claims),
     conn: psycopg.Connection = Depends(get_content_read_db),
@@ -37,8 +37,11 @@ def list_content(
 
     if search and search.strip():
         like_term = f"%{search.strip()}%"
-        conditions.append("(c.title ILIKE %s OR COALESCE(c.description, '') ILIKE %s OR c.type ILIKE %s)")
-        params.extend([like_term, like_term, like_term])
+        conditions.append(
+            "(c.title ILIKE %s OR COALESCE(c.description, '') ILIKE %s "
+            "OR c.type ILIKE %s OR c.genre ILIKE %s)"
+        )
+        params.extend([like_term, like_term, like_term, like_term])
 
     if type_filter and type_filter.strip().lower() != "all":
         conditions.append("LOWER(c.type) = LOWER(%s)")
@@ -53,6 +56,7 @@ def list_content(
             c.title,
             c.description,
             c.type,
+            c.genre,
             c.release_date,
             c.status,
             c.storage_url,
@@ -73,6 +77,7 @@ def list_content(
             c.title,
             c.description,
             c.type,
+            c.genre,
             c.release_date,
             c.status,
             c.storage_url,
@@ -93,6 +98,7 @@ def list_content(
             title=row["title"],
             description=row["description"],
             type=row["type"],
+            genre=row["genre"],
             releaseDate=row["release_date"].isoformat() if row["release_date"] else None,
             status=row["status"],
             storageUrl=row["storage_url"],

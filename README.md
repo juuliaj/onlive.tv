@@ -4,8 +4,8 @@ University group project: a video streaming platform where users can register, l
 
 ## Technologies
 
-- Frontend: Angular (not yet implemented)
-- Backend: Python, FastAPI (not yet implemented)
+- Frontend: Angular
+- Backend: Python, FastAPI
 - Databases: PostgreSQL 16, one container each for users, content and activity
 - Docker and Docker Compose, GitHub
 
@@ -27,11 +27,12 @@ docker-compose up -d
 docker-compose ps
 ```
 
-Currently only the three PostgreSQL databases start (empty). The `frontend` and `backend` services are defined in `docker-compose.yml` behind the `app` profile, so they are skipped until their code exists. Once it does:
-
 ```bash
-docker-compose --profile app up -d --build
+docker compose --profile app up -d --build
+docker compose ps
 ```
+
+The frontend is available at `http://localhost:4200` and the API at `http://localhost:8000`.
 
 ## Configuring `.env`
 
@@ -39,7 +40,7 @@ docker-compose --profile app up -d --build
 
 | Variable | Meaning |
 |----------|---------|
-| `FRONTEND_PORT`, `BACKEND_PORT` | planned host ports (4200, 8000) |
+| `FRONTEND_PORT`, `BACKEND_PORT` | host ports (4200, 8000) |
 | `*_DB_NAME`, `*_DB_USER`, `*_DB_PASSWORD` | credentials per database (`USERS`, `CONTENT`, `ACTIVITY`) |
 | `*_DB_PORT` | host ports 5433 / 5434 / 5435 (containers use 5432) |
 
@@ -65,26 +66,23 @@ docker-compose down -v
 ```text
 docker-compose.yml   services and volumes
 .env.example         configuration template
-frontend/            Angular app (to be added) + Dockerfile
-backend/             FastAPI app (to be added) + Dockerfile
+frontend/            Angular app + Dockerfile
+backend/             FastAPI app + Dockerfile
 database/<name>/     per-database docs and init/ scripts folder
 docs/architecture.md overview
 ```
 
 ## Database initialization
 
-Initialization scripts are not written yet. Each `database/<name>/init/` folder is mounted into its PostgreSQL container at `/docker-entrypoint-initdb.d`, so scripts added there run automatically on the first start with an empty volume.
+Each `database/<name>/init/` folder is mounted into its PostgreSQL container at `/docker-entrypoint-initdb.d`; scripts run automatically on the first start with an empty volume. Existing database volumes do not rerun initialization scripts. To add the genre column to an existing content database, run:
 
-## Adding frontend / backend
+```bash
+docker compose exec -T db-content sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/03-content-genre.sql'
+```
 
-Both folders already contain a development `Dockerfile` and a Compose service (profile `app`). Add the code and adjust the Dockerfile if needed:
+## Video uploads
 
-- `frontend/`: Angular app with `package.json` and `package-lock.json` (e.g. `ng new`), served on port 4200.
-- `backend/`: `requirements.txt` and `app/main.py` exposing `app`, served by uvicorn on port 8000.
-
-Then run `docker compose --profile app up -d --build`. Use `--profile app` with `stop`/`down` too to include these services.
-
-No Node.js installed? See `frontend/README.md` for creating the Angular app through Docker.
+Creators and administrators can upload MP4, MKV, and WebM files up to 50 GB from the Upload Portal. This school-project simulation stores media under `backend/uploads/` on the local filesystem and saves its metadata in the content database; it does not use cloud object storage. The upload directory is excluded from Git and Docker build contexts.
 
 ## Declaration of AI Use
 

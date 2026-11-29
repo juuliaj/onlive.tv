@@ -80,14 +80,23 @@ import { WatchlistService } from '../../services/watchlist.service';
             @for (video of videos(); track video.contentId) {
               <div
                 (click)="onSelectVideo(video)"
+                (keydown.enter)="onSelectVideo(video)"
+                role="button"
+                tabindex="0"
                 class="group cursor-pointer bg-slate-800 rounded-xl overflow-hidden border border-slate-700 hover:border-blue-500 transition-colors"
               >
                 <div class="relative aspect-video bg-slate-900">
-                  <img
-                    [src]="video.thumbnailUrl"
-                    [alt]="video.title"
-                    class="w-full h-full object-cover"
-                  />
+                  @if (video.thumbnailUrl) {
+                    <img
+                      [src]="video.thumbnailUrl"
+                      [alt]="video.title"
+                      class="w-full h-full object-cover"
+                    />
+                  } @else {
+                    <div class="flex h-full items-center justify-center text-sm text-slate-500">
+                      {{ video.title }}
+                    </div>
+                  }
                   <div class="absolute top-2 left-2 bg-slate-900/90 px-2 py-0.5 rounded text-[10px] font-medium text-blue-400 border border-slate-700">
                     {{ video.resolution }}
                   </div>
@@ -100,7 +109,7 @@ import { WatchlistService } from '../../services/watchlist.service';
                     {{ video.title }}
                   </h4>
                   <p class="text-xs text-slate-400 mt-1">
-                    {{ video.type }} • {{ video.releaseDate?.slice(0, 4) ?? 'Release date unavailable' }}
+                    {{ video.genre || video.type }} • {{ video.releaseDate?.slice(0, 4) ?? 'Release date unavailable' }}
                   </p>
                   <button
                     type="button"
@@ -212,9 +221,7 @@ export class CatalogComponent implements OnInit {
    * @param video - The selected ContentItem.
    */
   onSelectVideo(video: ContentItem): void {
-    // Future route: this.router.navigate(['/player', video.contentId]);
-    console.log('Selected video for playback:', video);
-    alert(`Opening "${video.title}" (${video.resolution} ${video.format})\nVideo Player route not wired yet.`);
+    this.router.navigate(['/player', video.contentId]);
   }
 
   /**

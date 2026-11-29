@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth.guard';
 import { adminGuard } from './guards/admin.guard';
+import { uploaderGuard } from './guards/uploader.guard';
 
 export const routes: Routes = [
   {
@@ -12,6 +13,18 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./pages/catalog/catalog.component').then((m) => m.CatalogComponent),
+  },
+  {
+    path: 'player/:contentId',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/player/player.component').then((m) => m.PlayerComponent),
+  },
+  {
+    path: 'upload',
+    canActivate: [uploaderGuard],
+    loadComponent: () =>
+      import('./pages/upload/upload.component').then((m) => m.UploadComponent),
   },
   {
     path: 'profile',

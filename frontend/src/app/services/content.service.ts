@@ -26,6 +26,18 @@ export class ContentService {
     return this.http.get<ContentItem[]>(`${API_URL}/content`, { params });
   }
 
+  getPlayableUrl(content: ContentItem | null): string | null {
+    const source = content?.storageUrl;
+    if (!source) return null;
+
+    try {
+      const url = new URL(source.startsWith('/') ? `${API_URL}${source}` : source);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Returns the list of selectable genre filters for the catalog UI.
    * @returns Array of genre strings prefixed with 'All'.

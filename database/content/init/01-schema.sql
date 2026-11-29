@@ -6,9 +6,10 @@ CREATE TABLE IF NOT EXISTS content (
     title VARCHAR(255) NOT NULL,
     description TEXT,
     type VARCHAR(50) NOT NULL,
+    genre VARCHAR(50) NOT NULL DEFAULT 'General',
     release_date DATE,
     status VARCHAR(50) NOT NULL DEFAULT 'draft',
-    -- Reference to the media object in external storage
+    -- Public URL or local API path for the media file
     storage_url VARCHAR(1024) NOT NULL,
     format VARCHAR(50),
     resolution VARCHAR(50),

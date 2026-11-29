@@ -45,6 +45,7 @@ class ContentItem(BaseModel):
     title: str
     description: str | None = None
     type: str
+    genre: str | None = None
     releaseDate: str | None = None
     status: str
     storageUrl: str
@@ -54,6 +55,17 @@ class ContentItem(BaseModel):
     averageRating: float | None = None
     likeCount: int = 0
     partition: str | None = None
+
+
+class UploadResponse(BaseModel):
+    """Metadata returned after a video file and its content row are saved."""
+
+    contentId: str
+    title: str
+    genre: str
+    status: str
+    storageUrl: str
+    fileSizeBytes: int
 
 
 class DatabaseHealth(BaseModel):
