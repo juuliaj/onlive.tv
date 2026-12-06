@@ -60,6 +60,7 @@ def list_content(
             c.release_date,
             c.status,
             c.storage_url,
+            c.thumbnail_url,
             c.format,
             c.resolution,
             c.created_at,
@@ -81,6 +82,7 @@ def list_content(
             c.release_date,
             c.status,
             c.storage_url,
+            c.thumbnail_url,
             c.format,
             c.resolution,
             c.created_at
@@ -102,6 +104,7 @@ def list_content(
             releaseDate=row["release_date"].isoformat() if row["release_date"] else None,
             status=row["status"],
             storageUrl=row["storage_url"],
+            thumbnailUrl=row["thumbnail_url"],
             format=row["format"],
             resolution=row["resolution"],
             createdAt=row["created_at"].isoformat(),

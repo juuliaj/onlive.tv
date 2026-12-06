@@ -9,6 +9,7 @@ import psycopg
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
 from db import get_content_write_db
+from media import extract_first_frame
 from schemas import UploadResponse
 from security import get_current_user_claims
 
@@ -68,6 +69,8 @@ async def upload_video(
     content_id = uuid4()
     stored_name = f"{content_id.hex}{extension}"
     destination = UPLOAD_DIRECTORY / stored_name
+    thumbnail_name = f"{content_id.hex}.jpg"
+    thumbnail_destination = UPLOAD_DIRECTORY / thumbnail_name
     bytes_written = 0
 
     try:
@@ -88,6 +91,13 @@ async def upload_video(
             )
 
         storage_url = f"/uploads/{stored_name}"
+
+        thumbnail_url = (
+            f"/uploads/{thumbnail_name}"
+            if await extract_first_frame(str(destination), thumbnail_destination)
+            else None
+        )
+
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -100,10 +110,11 @@ async def upload_video(
                     genre,
                     status,
                     storage_url,
+                    thumbnail_url,
                     format
                 )
-                VALUES (%s, %s, %s, %s, 'video', %s, 'published', %s, %s)
-                RETURNING content_id, title, genre, status, storage_url
+                VALUES (%s, %s, %s, %s, 'video', %s, 'published', %s, %s, %s)
+                RETURNING content_id, title, genre, status, storage_url, thumbnail_url
                 """,
                 (
                     str(content_id),
@@ -112,6 +123,7 @@ async def upload_video(
                     description.strip() or None,
                     clean_genre,
                     storage_url,
+                    thumbnail_url,
                     extension.removeprefix(".").upper(),
                 ),
             )
@@ -120,10 +132,12 @@ async def upload_video(
     except HTTPException:
         conn.rollback()
         destination.unlink(missing_ok=True)
+        thumbnail_destination.unlink(missing_ok=True)
         raise
     except (OSError, psycopg.Error) as exc:
         conn.rollback()
         destination.unlink(missing_ok=True)
+        thumbnail_destination.unlink(missing_ok=True)
         logger.exception("Could not save uploaded video or content metadata")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -138,5 +152,6 @@ async def upload_video(
         genre=row["genre"],
         status=row["status"],
         storageUrl=row["storage_url"],
+        thumbnailUrl=row["thumbnail_url"],
         fileSizeBytes=bytes_written,
     )

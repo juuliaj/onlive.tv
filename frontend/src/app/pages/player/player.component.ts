@@ -41,7 +41,7 @@ import { WatchlistService } from '../../services/watchlist.service';
                 <video
                   #videoElement
                   [src]="playableUrl()"
-                  [poster]="video()?.thumbnailUrl || null"
+                  [poster]="posterUrl()"
                   class="absolute inset-0 h-full w-full object-contain"
                   playsinline
                   preload="metadata"
@@ -174,6 +174,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
   readonly currentTime = signal(0);
   readonly duration = signal(0);
   readonly playableUrl = computed(() => this.contentService.getPlayableUrl(this.video()));
+  readonly posterUrl = computed(() => this.contentService.getThumbnailUrl(this.video()));
 
   private contentId = '';
   private pendingResumePosition = 0;

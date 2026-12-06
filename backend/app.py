@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routers import admin, auth, content, profile, activity, uploads
+from routers import admin, auth, content, profile, activity, uploads, live
 
 app = FastAPI(
     title="Onlive.tv API",
@@ -24,6 +24,7 @@ app.include_router(admin.router)
 app.include_router(profile.router)
 app.include_router(activity.router)
 app.include_router(uploads.router)
+app.include_router(live.router)
 app.mount("/uploads", StaticFiles(directory=str(uploads.UPLOAD_DIRECTORY)), name="uploads")
 
 

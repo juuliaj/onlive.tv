@@ -1,0 +1,2 @@
+ALTER TABLE content
+    ADD COLUMN IF NOT EXISTS thumbnail_url VARCHAR(1024);

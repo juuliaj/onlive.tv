@@ -74,15 +74,23 @@ docs/architecture.md overview
 
 ## Database initialization
 
-Each `database/<name>/init/` folder is mounted into its PostgreSQL container at `/docker-entrypoint-initdb.d`; scripts run automatically on the first start with an empty volume. Existing database volumes do not rerun initialization scripts. To add the genre column to an existing content database, run:
+Each `database/<name>/init/` folder is mounted into its PostgreSQL container at `/docker-entrypoint-initdb.d`; scripts run automatically on the first start with an empty volume. Existing database volumes do not rerun initialization scripts. To add the genre column, thumbnail column, or live_session table to an existing content database, run:
 
 ```bash
 docker compose exec -T db-content sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/03-content-genre.sql'
+docker compose exec -T db-content sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/04-content-thumbnail.sql'
+docker compose exec -T db-content sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/05-live-session.sql'
 ```
 
 ## Video uploads
 
-Creators and administrators can upload MP4, MKV, and WebM files up to 50 GB from the Upload Portal. This school-project simulation stores media under `backend/uploads/` on the local filesystem and saves its metadata in the content database; it does not use cloud object storage. The upload directory is excluded from Git and Docker build contexts.
+Creators and administrators can upload MP4, MKV, and WebM files up to 50 GB from the Upload Portal. This school-project simulation stores media under `backend/uploads/` on the local filesystem and saves its metadata in the content database; it does not use cloud object storage. The upload directory is excluded from Git and Docker build contexts. Each upload's first frame is extracted via `ffmpeg` as its catalog thumbnail.
+
+## Live streaming
+
+Creators and administrators can start a live session from `/live/start`, which returns an RTMP ingest URL and stream key to paste into OBS Studio (or push to with `ffmpeg`). The `media-server` service (MediaMTX) accepts the RTMP push and republishes it as HLS, served to viewers through the `cdn-edge` proxy under `/hls/`. A snapshot near the start of the broadcast becomes the session's thumbnail. When the broadcast ends, the recording is remuxed into an ordinary MP4 and added to the catalog (`type = 'live_vod'`) through the same upload/CDN pipeline as a manual upload.
+
+**Note:** `media-server`'s stream-key check is intentionally minimal (anyone who can reach `localhost:1935` and knows a session's stream key can publish to that path) — acceptable for this local, single-developer school-project scope, but not production-grade auth.
 
 ## Declaration of AI Use
 

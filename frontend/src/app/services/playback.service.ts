@@ -1,8 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-
-const API_URL = 'http://localhost:8000';
+import { API_URL } from '../config/api.config';
 
 export interface ContinueWatchingItem {
   contentId: string;

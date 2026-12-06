@@ -1,0 +1,53 @@
+# MediaMTX config for onlive.tv local RTMP -> HLS live ingest.
+# Verified against bluenviron/mediamtx v1.22.1 source/docs:
+#   - hooks are runOnAvailable / runOnUnavailable / runOnRecordSegmentComplete
+#     (NOT runOnPublish/runOnReady -- that's old rtsp-simple-server naming)
+#   - hook variables are $MTX_PATH / $MTX_SEGMENT_PATH
+#   - hooks run via exec.Command directly (no shell), but do inherit the
+#     container's own env vars, so $LIVE_WEBHOOK_SECRET resolves from the
+#     media-server service's `environment:` in docker-compose.yml
+
+api: true
+apiAddress: :9997
+
+rtmp: true
+rtmpAddress: :1935
+rtsp: false
+webrtc: false
+srt: false
+
+hls: true
+hlsAddress: :8888
+hlsVariant: mpegts    # maximum browser/hls.js compatibility; we don't need
+                      # low-latency HLS's partial-segment complexity
+hlsAlwaysRemux: true  # start muxing as soon as the source is available, not
+                      # on first HLS request, so the manifest is warm before
+                      # a viewer's first request
+
+pathDefaults:
+  record: true
+  recordPath: /recordings/%path/%Y-%m-%d_%H-%M-%S-%f_%z
+  recordFormat: fmp4
+  recordSegmentDuration: 1h    # effectively one segment per broadcast for
+                                # streams under an hour, which covers this
+                                # scope's test/demo streams
+  recordDeleteAfter: 2h        # must be >= recordSegmentDuration; backend
+                                # copies the file out immediately on
+                                # runOnRecordSegmentComplete, so this just
+                                # caps disk use of the raw copy
+
+  runOnAvailable: >
+    curl -s -X POST http://backend:8000/live/webhooks/publish
+    -H "X-Live-Webhook-Secret: $LIVE_WEBHOOK_SECRET"
+    -d "path=$MTX_PATH"
+  runOnUnavailable: >
+    curl -s -X POST http://backend:8000/live/webhooks/unpublish
+    -H "X-Live-Webhook-Secret: $LIVE_WEBHOOK_SECRET"
+    -d "path=$MTX_PATH"
+  runOnRecordSegmentComplete: >
+    curl -s -X POST http://backend:8000/live/webhooks/segment-complete
+    -H "X-Live-Webhook-Secret: $LIVE_WEBHOOK_SECRET"
+    -d "path=$MTX_PATH" -d "segmentPath=$MTX_SEGMENT_PATH"
+
+paths:
+  all_others:

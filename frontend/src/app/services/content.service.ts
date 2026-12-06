@@ -2,8 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ContentItem } from '../models/content.model';
-
-const API_URL = 'http://localhost:8000';
+import { API_URL, resolveCdnUrl } from '../config/api.config';
 
 @Injectable({ providedIn: 'root' })
 export class ContentService {
@@ -27,15 +26,11 @@ export class ContentService {
   }
 
   getPlayableUrl(content: ContentItem | null): string | null {
-    const source = content?.storageUrl;
-    if (!source) return null;
+    return resolveCdnUrl(content?.storageUrl);
+  }
 
-    try {
-      const url = new URL(source.startsWith('/') ? `${API_URL}${source}` : source);
-      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
-    } catch {
-      return null;
-    }
+  getThumbnailUrl(content: ContentItem | null): string | null {
+    return resolveCdnUrl(content?.thumbnailUrl);
   }
 
   /**
