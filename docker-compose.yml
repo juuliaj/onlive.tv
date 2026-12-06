@@ -140,6 +140,7 @@ services:
       - "${BACKEND_PORT}:8000"
     volumes:
       - ./backend:/app
+      - ./live/recordings:/recordings
     depends_on:
       db-users:
         condition: service_healthy
@@ -162,6 +163,42 @@ services:
       - /app/node_modules
     depends_on:
       - backend
+
+  # Simulated CDN edge: serves the same files backend/uploads holds, with
+  # Range support, long-lived cache headers, and CORS for the frontend origin.
+  # Also proxies live HLS from media-server under /hls/ so the frontend only
+  # ever talks to one host for both VOD and live.
+  cdn-edge:
+    profiles: ["app"]
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${CDN_PORT}:80"
+    volumes:
+      - ./cdn/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./backend/uploads:/videos:ro
+    depends_on:
+      backend:
+        condition: service_started
+      media-server:
+        condition: service_started
+
+  # Live RTMP ingest -> HLS output via MediaMTX. Only the RTMP port is
+  # published to the host (for OBS/ffmpeg push); HLS/control-API stay
+  # internal, reached only by cdn-edge and backend.
+  media-server:
+    profiles: ["app"]
+    build: ./live
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${LIVE_RTMP_PORT}:1935"
+    volumes:
+      - ./live/mediamtx.yml:/mediamtx.yml:ro
+      - ./live/recordings:/recordings
+    depends_on:
+      backend:
+        condition: service_started
 
 volumes:
   users-data:

@@ -1,15 +1,20 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { Subscription, interval, startWith, switchMap } from 'rxjs';
 import { ContentItem } from '../../models/content.model';
+import { LiveSession } from '../../models/live-session.model';
 import { AuthService } from '../../services/auth.service';
 import { ContentService } from '../../services/content.service';
+import { LiveService } from '../../services/live.service';
 import { WatchlistService } from '../../services/watchlist.service';
+
+const LIVE_POLL_INTERVAL_MS = 15000;
 
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <div class="min-h-screen bg-slate-900 text-slate-100 p-8">
       <div class="max-w-7xl mx-auto">
@@ -32,6 +37,15 @@ import { WatchlistService } from '../../services/watchlist.service';
               />
             </div>
 
+            @if (canGoLive()) {
+              <a
+                routerLink="/live/start"
+                class="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-500"
+              >
+                Go Live
+              </a>
+            }
+
             <!-- User Avatar + Logout -->
             <div class="flex items-center space-x-3">
               <div
@@ -50,6 +64,40 @@ import { WatchlistService } from '../../services/watchlist.service';
             </div>
           </div>
         </header>
+
+        <!-- Live Now -->
+        @if (liveSessions().length > 0) {
+          <section class="mb-8">
+            <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Live Now</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              @for (session of liveSessions(); track session.sessionId) {
+                <a
+                  [routerLink]="['/live/watch', session.sessionId]"
+                  class="group block cursor-pointer overflow-hidden rounded-xl border border-red-800/60 bg-slate-800 transition-colors hover:border-red-500"
+                >
+                  <div class="relative aspect-video bg-slate-900">
+                    @if (liveThumbnailUrl(session); as src) {
+                      <img [src]="src" [alt]="session.title" class="h-full w-full object-cover" />
+                    } @else {
+                      <div class="flex h-full items-center justify-center text-sm text-slate-500">
+                        {{ session.title }}
+                      </div>
+                    }
+                    <span class="absolute left-2 top-2 rounded bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                      Live
+                    </span>
+                  </div>
+                  <div class="p-4">
+                    <h4 class="font-semibold text-slate-100 group-hover:text-red-400 transition-colors truncate">
+                      {{ session.title }}
+                    </h4>
+                    <p class="text-xs text-slate-400 mt-1">{{ session.genre }}</p>
+                  </div>
+                </a>
+              }
+            </div>
+          </section>
+        }
 
         <!-- Genre Filter Bar -->
         <div class="flex flex-wrap gap-2 mb-8">
@@ -86,9 +134,9 @@ import { WatchlistService } from '../../services/watchlist.service';
                 class="group cursor-pointer bg-slate-800 rounded-xl overflow-hidden border border-slate-700 hover:border-blue-500 transition-colors"
               >
                 <div class="relative aspect-video bg-slate-900">
-                  @if (video.thumbnailUrl) {
+                  @if (thumbnailUrl(video); as src) {
                     <img
-                      [src]="video.thumbnailUrl"
+                      [src]="src"
                       [alt]="video.title"
                       class="w-full h-full object-cover"
                     />
@@ -131,20 +179,29 @@ import { WatchlistService } from '../../services/watchlist.service';
     </div>
   `,
 })
-export class CatalogComponent implements OnInit {
+export class CatalogComponent implements OnInit, OnDestroy {
   private readonly contentService = inject(ContentService);
   private readonly authService = inject(AuthService);
   private readonly watchlistService = inject(WatchlistService);
+  private readonly liveService = inject(LiveService);
   private readonly router = inject(Router);
 
   readonly currentUser = this.authService.currentUser;
   readonly videos = signal<ContentItem[]>([]);
+  readonly liveSessions = signal<LiveSession[]>([]);
   readonly searchTerm = signal('');
   readonly selectedType = signal('All');
   readonly isLoading = signal(true);
   readonly addingContentIds = signal<string[]>([]);
   readonly watchlistMessage = signal<string | null>(null);
   readonly availableTypes = this.contentService.getAvailableTypes();
+
+  readonly canGoLive = computed(() => {
+    const role = this.currentUser()?.role;
+    return role === 'uploader' || role === 'admin';
+  });
+
+  private liveSubscription?: Subscription;
 
   /** Derives 1-2 character initials from the authenticated user's name. */
   readonly userInitials = computed(() => {
@@ -159,6 +216,23 @@ export class CatalogComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCatalog();
+    this.liveSubscription = interval(LIVE_POLL_INTERVAL_MS)
+      .pipe(
+        startWith(0),
+        switchMap(() => this.liveService.getActiveSessions())
+      )
+      .subscribe({
+        next: (result) => this.liveSessions.set(result.items),
+        error: () => this.liveSessions.set([]),
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.liveSubscription?.unsubscribe();
+  }
+
+  liveThumbnailUrl(session: LiveSession): string | null {
+    return this.liveService.getThumbnailUrl(session);
   }
 
   /**
@@ -189,6 +263,10 @@ export class CatalogComponent implements OnInit {
   onTypeSelect(type: string): void {
     this.selectedType.set(type);
     this.loadCatalog();
+  }
+
+  thumbnailUrl(video: ContentItem): string | null {
+    return this.contentService.getThumbnailUrl(video);
   }
 
   addToWatchlist(video: ContentItem): void {

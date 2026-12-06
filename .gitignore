@@ -22,6 +22,7 @@ __pycache__/
 venv/
 .pytest_cache/
 backend/uploads/
+live/recordings/
 
 # Logs and local overrides
 *.log

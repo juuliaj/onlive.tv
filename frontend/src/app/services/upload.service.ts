@@ -1,6 +1,7 @@
 import { HttpClient, HttpEvent } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { API_URL } from '../config/api.config';
 
 export interface UploadResponse {
   contentId: string;
@@ -27,7 +28,7 @@ export class UploadService {
     formData.append('description', description);
     formData.append('genre', genre);
 
-    return this.http.post<UploadResponse>('http://localhost:8000/content/upload', formData, {
+    return this.http.post<UploadResponse>(`${API_URL}/content/upload`, formData, {
       observe: 'events',
       reportProgress: true,
     });

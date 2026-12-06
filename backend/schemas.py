@@ -49,6 +49,7 @@ class ContentItem(BaseModel):
     releaseDate: str | None = None
     status: str
     storageUrl: str
+    thumbnailUrl: str | None = None
     format: str | None = None
     resolution: str | None = None
     createdAt: str
@@ -65,6 +66,7 @@ class UploadResponse(BaseModel):
     genre: str
     status: str
     storageUrl: str
+    thumbnailUrl: str | None = None
     fileSizeBytes: int
 
 

@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS content (
     status VARCHAR(50) NOT NULL DEFAULT 'draft',
     -- Public URL or local API path for the media file
     storage_url VARCHAR(1024) NOT NULL,
+    -- Public URL or local API path for the first-frame thumbnail image
+    thumbnail_url VARCHAR(1024),
     format VARCHAR(50),
     resolution VARCHAR(50),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -69,6 +71,24 @@ CREATE TABLE IF NOT EXISTS content_like (
     CONSTRAINT uq_like_user_content UNIQUE (user_id, content_id)
 );
 
+CREATE TABLE IF NOT EXISTS live_session (
+    session_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id UUID NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    genre VARCHAR(50) NOT NULL DEFAULT 'General',
+    stream_key VARCHAR(64) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    thumbnail_url VARCHAR(1024),
+    content_id UUID REFERENCES content (content_id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    started_at TIMESTAMPTZ,
+    ended_at TIMESTAMPTZ,
+    CONSTRAINT chk_live_session_status CHECK (
+        status IN ('pending', 'live', 'ended', 'failed')
+    )
+);
+
 CREATE INDEX IF NOT EXISTS idx_content_owner_id ON content (content_owner_id);
 CREATE INDEX IF NOT EXISTS idx_content_status ON content (status);
 CREATE INDEX IF NOT EXISTS idx_content_release_date ON content (release_date);
@@ -77,3 +97,6 @@ CREATE INDEX IF NOT EXISTS idx_watchlist_item_content_id ON watchlist_item (cont
 CREATE INDEX IF NOT EXISTS idx_watch_history_user_content ON watch_history (user_id, content_id);
 CREATE INDEX IF NOT EXISTS idx_rating_content_id ON rating (content_id);
 CREATE INDEX IF NOT EXISTS idx_content_like_content_id ON content_like (content_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_live_session_stream_key ON live_session (stream_key);
+CREATE INDEX IF NOT EXISTS idx_live_session_owner_id ON live_session (owner_id);
+CREATE INDEX IF NOT EXISTS idx_live_session_status ON live_session (status);

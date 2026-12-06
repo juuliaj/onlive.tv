@@ -27,6 +27,18 @@ export const routes: Routes = [
       import('./pages/upload/upload.component').then((m) => m.UploadComponent),
   },
   {
+    path: 'live/start',
+    canActivate: [uploaderGuard],
+    loadComponent: () =>
+      import('./pages/live-start/live-start.component').then((m) => m.LiveStartComponent),
+  },
+  {
+    path: 'live/watch/:sessionId',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/live-watch/live-watch.component').then((m) => m.LiveWatchComponent),
+  },
+  {
     path: 'profile',
     canActivate: [authGuard],
     loadComponent: () =>

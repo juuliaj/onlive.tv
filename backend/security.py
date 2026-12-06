@@ -1,3 +1,4 @@
+import hmac
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -6,12 +7,14 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import Argon2Error
 from argon2.exceptions import VerifyMismatchError
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-secret-change-in-production")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRE_HOURS = 24
+
+LIVE_WEBHOOK_SECRET = os.getenv("LIVE_WEBHOOK_SECRET", "dev-live-webhook-secret-change-in-production")
 
 _ph = PasswordHasher()  # Uses Argon2id with a unique random salt per password
 _bearer_scheme = HTTPBearer()
@@ -93,3 +96,21 @@ def require_admin(
             detail="Administrator access is required.",
         )
     return claims
+
+
+def require_live_webhook_secret(
+    x_live_webhook_secret: str = Header(..., alias="X-Live-Webhook-Secret"),
+) -> None:
+    """Restricts live-ingest webhook endpoints to the media server.
+
+    This is a shared-secret check, not a JWT -- the 24h human-session claims
+    shape in get_current_user_claims doesn't fit a machine hook call from
+    MediaMTX, and the webhook port is never published to the host, so a
+    static secret scoped to the Docker-internal network is the right trust
+    boundary here.
+    """
+    if not hmac.compare_digest(x_live_webhook_secret, LIVE_WEBHOOK_SECRET):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid webhook secret.",
+        )
