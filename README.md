@@ -1,5 +1,6 @@
 # Distributed Video Streaming Platform
 Demo Video: https://youtu.be/6QAUja-S2kc
+
 University group project: a video streaming platform where users can register, log in, browse and stream videos, keep watchlists and continue watching, and rate/like videos. Creators upload videos; administrators manage users and content. Data is spread over separate databases (users, content, activity).
 
 ## Technologies
