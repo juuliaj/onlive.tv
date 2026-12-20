@@ -8,7 +8,7 @@ University group project: a video streaming platform where users can register, l
 - Frontend: Angular
 - Backend: Python, FastAPI
 - Databases: PostgreSQL 16, one container each for users, content and activity
-- Docker and Docker Compose, GitHub
+- Docker and Docker Compose, GitHub, Nginx
 
 ## Prerequisites
 
